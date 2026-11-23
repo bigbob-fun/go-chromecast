@@ -330,3 +330,36 @@ func (a *Application) SetSubtitleTrack(trackId int) error {
 		ActiveTrackIds: ids,
 	})
 }
+
+// SetSubtitleStyle sets how the receiver draws subtitles. Without it the
+// Default Media Receiver uses its accessibility default: white text on a
+// semi-opaque black box. box=false gives the usual "film" look (white text,
+// black outline, no background) like mpv/libass renders most files.
+func (a *Application) SetSubtitleStyle(box bool, scale float32) {
+	s := &cast.TextTrackStyle{
+		ForegroundColor:   "#FFFFFFFF",
+		FontGenericFamily: "SANS_SERIF",
+		FontScale:         scale,
+		WindowType:        "NONE",
+		WindowColor:       "#00000000",
+	}
+	if box {
+		s.BackgroundColor = "#000000BF"
+		s.EdgeType = "NONE"
+	} else {
+		s.BackgroundColor = "#00000000"
+		s.EdgeType = "OUTLINE"
+		s.EdgeColor = "#000000FF"
+	}
+	a.subtitleStyle = s
+}
+
+func (a *Application) textTrackStyle(tracks []cast.MediaTrack) *cast.TextTrackStyle {
+	if len(tracks) == 0 {
+		return nil
+	}
+	if a.subtitleStyle == nil {
+		a.SetSubtitleStyle(false, 1.0)
+	}
+	return a.subtitleStyle
+}

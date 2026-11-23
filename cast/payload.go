@@ -110,12 +110,13 @@ type QueueData struct {
 }
 
 type MediaItem struct {
-	ContentId   string        `json:"contentId"`
-	ContentType string        `json:"contentType"`
-	StreamType  string        `json:"streamType"`
-	Duration    float32       `json:"duration"`
-	Metadata    MediaMetadata `json:"metadata"`
-	Tracks      []MediaTrack  `json:"tracks,omitempty"`
+	ContentId      string          `json:"contentId"`
+	ContentType    string          `json:"contentType"`
+	StreamType     string          `json:"streamType"`
+	Duration       float32         `json:"duration"`
+	Metadata       MediaMetadata   `json:"metadata"`
+	Tracks         []MediaTrack    `json:"tracks,omitempty"`
+	TextTrackStyle *TextTrackStyle `json:"textTrackStyle,omitempty"`
 }
 
 type MediaMetadata struct {
@@ -189,4 +190,19 @@ type EditTracksInfo struct {
 	PayloadHeader
 	MediaSessionId int   `json:"mediaSessionId"`
 	ActiveTrackIds []int `json:"activeTrackIds"`
+}
+
+// TextTrackStyle is the rendering style of text tracks on the receiver.
+// https://developers.google.com/cast/docs/reference/web_receiver/cast.framework.messages.TextTrackStyle
+// Colors are #RRGGBBAA.
+type TextTrackStyle struct {
+	BackgroundColor   string  `json:"backgroundColor,omitempty"`
+	ForegroundColor   string  `json:"foregroundColor,omitempty"`
+	EdgeType          string  `json:"edgeType,omitempty"` // NONE, OUTLINE, DROP_SHADOW, RAISED, DEPRESSED
+	EdgeColor         string  `json:"edgeColor,omitempty"`
+	FontScale         float32 `json:"fontScale,omitempty"`
+	FontFamily        string  `json:"fontFamily,omitempty"`
+	FontGenericFamily string  `json:"fontGenericFamily,omitempty"` // SANS_SERIF, SERIF, ...
+	WindowType        string  `json:"windowType,omitempty"`        // NONE, NORMAL, ROUNDED_CORNERS
+	WindowColor       string  `json:"windowColor,omitempty"`
 }

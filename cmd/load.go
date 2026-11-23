@@ -51,6 +51,9 @@ that ffmpeg is installed.`,
 		subFiles, _ := cmd.Flags().GetStringSlice("subtitles")
 		subTrack, _ := cmd.Flags().GetString("subtitle-track")
 		app.SetSubtitles(subTrack, subFiles)
+		subBox, _ := cmd.Flags().GetBool("subtitle-box")
+		subScale, _ := cmd.Flags().GetFloat32("subtitle-scale")
+		app.SetSubtitleStyle(subBox, subScale)
 
 		// Optionally run a UI when playing this media:
 		runWithUI, _ := cmd.Flags().GetBool("with-ui")
@@ -86,5 +89,7 @@ func init() {
 	loadCmd.Flags().Int("start-time", 0, "start time to play media, in seconds")
 	loadCmd.Flags().StringSlice("subtitles", nil, "external subtitle file(s) to side-load (.srt, .ass, .vtt...); the first one is shown unless --subtitle-track says otherwise")
 	loadCmd.Flags().String("subtitle-track", "", "text subtitle to show: track id (see --list-subtitles), language (fr, en...) or \"off\"; all text tracks of the file are loaded so you can switch with `go-chromecast subtitles`")
+	loadCmd.Flags().Bool("subtitle-box", false, "draw subtitles on a black box (receiver default) instead of white text with a black outline")
+	loadCmd.Flags().Float32("subtitle-scale", 1.35, "subtitle font size factor (1.0 = receiver default, 1.35 ≈ mpv/libass size)")
 	loadCmd.Flags().Bool("list-subtitles", false, "list the subtitle tracks of the media file and exit")
 }

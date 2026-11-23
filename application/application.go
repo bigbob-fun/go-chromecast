@@ -63,6 +63,7 @@ type App interface {
 	SetServerPort(int)
 	SetSubtitles(selection string, files []string)
 	SetSubtitleTrack(trackId int) error
+	SetSubtitleStyle(box bool, scale float32)
 	Start(addr string, port int) error
 	Close(stopMedia bool) error
 	LoadApp(appID, contentID string) error
@@ -134,6 +135,7 @@ type Application struct {
 	subtitleSelection string
 	subtitleFiles     []string
 	subtitleVTT       map[int][]byte
+	subtitleStyle     *cast.TextTrackStyle
 
 	playedItems   map[string]PlayedItem
 	cacheDisabled bool
@@ -883,10 +885,11 @@ func (a *Application) play(filenameOrUrl string, startTime int, contentType stri
 		CurrentTime:   startTime,
 		Autoplay:      true,
 		Media: cast.MediaItem{
-			ContentId:   mi.contentURL,
-			StreamType:  "BUFFERED",
-			ContentType: mi.contentType,
-			Tracks:      tracks,
+			ContentId:      mi.contentURL,
+			StreamType:     "BUFFERED",
+			ContentType:    mi.contentType,
+			Tracks:         tracks,
+			TextTrackStyle: a.textTrackStyle(tracks),
 		},
 		ActiveTrackIds: activeTracks,
 	})
