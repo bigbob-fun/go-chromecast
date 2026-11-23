@@ -5,17 +5,18 @@ var (
 	ConnectHeader     = PayloadHeader{Type: "CONNECT"}
 	CloseHeader       = PayloadHeader{Type: "CLOSE"}
 	GetStatusHeader   = PayloadHeader{Type: "GET_STATUS"}
-	PongHeader        = PayloadHeader{Type: "PONG"}         // Response to PING payload
-	LaunchHeader      = PayloadHeader{Type: "LAUNCH"}       // Launches a new chromecast app
-	StopHeader        = PayloadHeader{Type: "STOP"}         // Stop playing current media
-	PlayHeader        = PayloadHeader{Type: "PLAY"}         // Plays / unpauses the running app
-	PauseHeader       = PayloadHeader{Type: "PAUSE"}        // Pauses the running app
-	SeekHeader        = PayloadHeader{Type: "SEEK"}         // Seek into the running app
-	VolumeHeader      = PayloadHeader{Type: "SET_VOLUME"}   // Sets the volume
-	LoadHeader        = PayloadHeader{Type: "LOAD"}         // Loads an application onto the chromecast
-	QueueLoadHeader   = PayloadHeader{Type: "QUEUE_LOAD"}   // Loads an application onto the chromecast
-	QueueUpdateHeader = PayloadHeader{Type: "QUEUE_UPDATE"} // Loads an application onto the chromecast
-	SkipHeader        = PayloadHeader{Type: "SKIP_AD"}      // Skip add based off https://developers.google.com/cast/docs/reference/web_receiver/cast.framework.messages#.SKIP_AD
+	PongHeader        = PayloadHeader{Type: "PONG"}             // Response to PING payload
+	LaunchHeader      = PayloadHeader{Type: "LAUNCH"}           // Launches a new chromecast app
+	StopHeader        = PayloadHeader{Type: "STOP"}             // Stop playing current media
+	PlayHeader        = PayloadHeader{Type: "PLAY"}             // Plays / unpauses the running app
+	PauseHeader       = PayloadHeader{Type: "PAUSE"}            // Pauses the running app
+	SeekHeader        = PayloadHeader{Type: "SEEK"}             // Seek into the running app
+	VolumeHeader      = PayloadHeader{Type: "SET_VOLUME"}       // Sets the volume
+	LoadHeader        = PayloadHeader{Type: "LOAD"}             // Loads an application onto the chromecast
+	QueueLoadHeader   = PayloadHeader{Type: "QUEUE_LOAD"}       // Loads an application onto the chromecast
+	QueueUpdateHeader = PayloadHeader{Type: "QUEUE_UPDATE"}     // Loads an application onto the chromecast
+	SkipHeader        = PayloadHeader{Type: "SKIP_AD"}          // Skip add based off https://developers.google.com/cast/docs/reference/web_receiver/cast.framework.messages#.SKIP_AD
+	EditTracksHeader  = PayloadHeader{Type: "EDIT_TRACKS_INFO"} // Changes the active text tracks (subtitles)
 )
 
 type Payload interface {
@@ -96,11 +97,12 @@ type LaunchRequest struct {
 
 type LoadMediaCommand struct {
 	PayloadHeader
-	Media       MediaItem   `json:"media"`
-	CurrentTime int         `json:"currentTime"`
-	Autoplay    bool        `json:"autoplay"`
-	QueueData   QueueData   `json:"queueData"`
-	CustomData  interface{} `json:"customData"`
+	Media          MediaItem   `json:"media"`
+	ActiveTrackIds []int       `json:"activeTrackIds,omitempty"`
+	CurrentTime    int         `json:"currentTime"`
+	Autoplay       bool        `json:"autoplay"`
+	QueueData      QueueData   `json:"queueData"`
+	CustomData     interface{} `json:"customData"`
 }
 
 type QueueData struct {
@@ -113,6 +115,7 @@ type MediaItem struct {
 	StreamType  string        `json:"streamType"`
 	Duration    float32       `json:"duration"`
 	Metadata    MediaMetadata `json:"metadata"`
+	Tracks      []MediaTrack  `json:"tracks,omitempty"`
 }
 
 type MediaMetadata struct {
@@ -139,6 +142,7 @@ type Media struct {
 	CurrentItemId  int        `json:"currentItemId"`
 	LoadingItemId  int        `json:"loadingItemId"`
 	CustomData     CustomData `json:"customData"`
+	ActiveTrackIds []int      `json:"activeTrackIds"`
 
 	Media MediaItem `json:"media"`
 }
@@ -166,4 +170,23 @@ type DeviceInfo struct {
 	Timezone   string  `json:"timezone"`
 	UptimeSec  float64 `json:"uptime"`
 	SsdpUdn    string  `json:"ssdp_udn"`
+}
+
+// MediaTrack describes a side-loaded track (only TEXT tracks are used here).
+// https://developers.google.com/cast/docs/reference/web_receiver/cast.framework.messages.Track
+type MediaTrack struct {
+	TrackId          int    `json:"trackId"`
+	Type             string `json:"type"`
+	TrackContentId   string `json:"trackContentId,omitempty"`
+	TrackContentType string `json:"trackContentType,omitempty"`
+	Subtype          string `json:"subtype,omitempty"`
+	Name             string `json:"name,omitempty"`
+	Language         string `json:"language,omitempty"`
+}
+
+// EditTracksInfo changes the active tracks of the current media session.
+type EditTracksInfo struct {
+	PayloadHeader
+	MediaSessionId int   `json:"mediaSessionId"`
+	ActiveTrackIds []int `json:"activeTrackIds"`
 }

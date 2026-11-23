@@ -35,6 +35,10 @@ that ffmpeg is installed.`,
 		if len(args) != 1 {
 			exit("requires exactly one argument, should be the media file to load")
 		}
+		if list, _ := cmd.Flags().GetBool("list-subtitles"); list {
+			listSubtitles(args[0])
+			return
+		}
 		app, err := castApplication(cmd, args)
 		if err != nil {
 			exit("unable to get cast application: %v", err)
@@ -44,6 +48,9 @@ that ffmpeg is installed.`,
 		transcode, _ := cmd.Flags().GetBool("transcode")
 		detach, _ := cmd.Flags().GetBool("detach")
 		startTime, _ := cmd.Flags().GetInt("start-time")
+		subFiles, _ := cmd.Flags().GetStringSlice("subtitles")
+		subTrack, _ := cmd.Flags().GetString("subtitle-track")
+		app.SetSubtitles(subTrack, subFiles)
 
 		// Optionally run a UI when playing this media:
 		runWithUI, _ := cmd.Flags().GetBool("with-ui")
@@ -77,4 +84,7 @@ func init() {
 	loadCmd.Flags().Bool("detach", false, "detach from waiting until media finished. Only works with url loaded external media")
 	loadCmd.Flags().StringP("content-type", "c", "", "content-type to serve the media file as")
 	loadCmd.Flags().Int("start-time", 0, "start time to play media, in seconds")
+	loadCmd.Flags().StringSlice("subtitles", nil, "external subtitle file(s) to side-load (.srt, .ass, .vtt...); the first one is shown unless --subtitle-track says otherwise")
+	loadCmd.Flags().String("subtitle-track", "", "text subtitle to show: track id (see --list-subtitles), language (fr, en...) or \"off\"; all text tracks of the file are loaded so you can switch with `go-chromecast subtitles`")
+	loadCmd.Flags().Bool("list-subtitles", false, "list the subtitle tracks of the media file and exit")
 }

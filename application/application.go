@@ -61,6 +61,8 @@ type App interface {
 	SetCacheDisabled(bool)
 	SetConnectionRetries(int)
 	SetServerPort(int)
+	SetSubtitles(selection string, files []string)
+	SetSubtitleTrack(trackId int) error
 	Start(addr string, port int) error
 	Close(stopMedia bool) error
 	LoadApp(appID, contentID string) error
@@ -126,6 +128,12 @@ type Application struct {
 	// NOTE: Currently only playing one media file at a time is handled
 	mediaFinished  chan bool
 	mediaFilenames []string
+
+	// Side-loaded text subtitles (see subtitles.go)
+	subtitlesWanted   bool
+	subtitleSelection string
+	subtitleFiles     []string
+	subtitleVTT       map[int][]byte
 
 	playedItems   map[string]PlayedItem
 	cacheDisabled bool
@@ -857,6 +865,11 @@ func (a *Application) play(filenameOrUrl string, startTime int, contentType stri
 		return fmt.Errorf("unable to detach from locally playing media content")
 	}
 
+	tracks, activeTracks, err := a.prepareSubtitles(filenameOrUrl, !isExternalMedia)
+	if err != nil {
+		return errors.Wrap(err, "unable to prepare subtitles")
+	}
+
 	if err := a.ensureIsDefaultMediaReceiver(); err != nil {
 		return err
 	}
@@ -873,7 +886,9 @@ func (a *Application) play(filenameOrUrl string, startTime int, contentType stri
 			ContentId:   mi.contentURL,
 			StreamType:  "BUFFERED",
 			ContentType: mi.contentType,
+			Tracks:      tracks,
 		},
+		ActiveTrackIds: activeTracks,
 	})
 
 	// If we should detach from waiting for media to finish playing
@@ -1169,6 +1184,8 @@ func (a *Application) startStreamingServer() error {
 	a.log("found available port :%d", a.serverPort)
 
 	a.httpServer = http.NewServeMux()
+
+	a.httpServer.HandleFunc("/subtitles/", a.serveSubtitles)
 
 	a.httpServer.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Check to see if we have a 'filename' and if it is one of the ones that have
