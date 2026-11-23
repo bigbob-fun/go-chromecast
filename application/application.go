@@ -1222,18 +1222,8 @@ func (a *Application) startStreamingServer() error {
 }
 
 func (a *Application) serveLiveStreaming(w http.ResponseWriter, r *http.Request, filename string) {
-	cmd := exec.Command(
-		"ffmpeg",
-		"-re", // encode at 1x playback speed, to not burn the CPU
-		"-i", filename,
-		"-vcodec", "h264",
-		"-acodec", "aac",
-		"-ac", "2", // chromecasts don't support more than two audio channels
-		"-f", "mp4",
-		"-movflags", "frag_keyframe+faststart",
-		"-strict", "-experimental",
-		"pipe:1",
-	)
+	cmd := exec.Command("ffmpeg", transcodeArgs(filename)...)
+	a.log("ffmpeg %s", strings.Join(cmd.Args[1:], " "))
 
 	cmd.Stdout = w
 	if a.debug {
