@@ -1,6 +1,8 @@
 module github.com/vishen/go-chromecast
 
-go 1.23.2
+go 1.23.0
+
+toolchain go1.23.1
 
 require (
 	cloud.google.com/go/texttospeech v1.10.0
