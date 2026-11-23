@@ -49,11 +49,15 @@ func transcodeArgs(filename string) []string {
 		}
 	}
 
-	args := []string{
-		"-re", // send at 1x playback speed, to not burn the CPU
-		"-i", filename,
-		"-map", "0:v:0",
+	// -re (read at 1x speed) only when the video is really re-encoded, to
+	// not burn the CPU. When copying, let ffmpeg run ahead: the TV then
+	// builds a buffer (TCP back-pressure limits it) instead of starving
+	// at every fragment.
+	args := []string{}
+	if !videoCopy {
+		args = append(args, "-re")
 	}
+	args = append(args, "-i", filename, "-map", "0:v:0")
 	if videoCopy {
 		args = append(args, "-c:v", "copy")
 	} else {
@@ -69,6 +73,10 @@ func transcodeArgs(filename string) []string {
 		"-sn",
 		"-f", "mp4",
 		"-movflags", "frag_keyframe+empty_moov+default_base_moof",
+		// 1 s fragments: with frag_keyframe alone a fragment is only sent at
+		// the next keyframe (up to 10 s in typical encodes), so the TV gets
+		// data in late bursts and stalls.
+		"-frag_duration", "1000000",
 		"-strict", "-experimental",
 		"pipe:1",
 	)
