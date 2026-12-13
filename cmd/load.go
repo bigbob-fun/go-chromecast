@@ -54,6 +54,8 @@ that ffmpeg is installed.`,
 		subBox, _ := cmd.Flags().GetBool("subtitle-box")
 		subScale, _ := cmd.Flags().GetFloat32("subtitle-scale")
 		app.SetSubtitleStyle(subBox, subScale)
+		subLine, _ := cmd.Flags().GetInt("subtitle-line")
+		app.SetSubtitleLine(subLine)
 
 		// Optionally run a UI when playing this media:
 		runWithUI, _ := cmd.Flags().GetBool("with-ui")
@@ -90,6 +92,7 @@ func init() {
 	loadCmd.Flags().StringSlice("subtitles", nil, "external subtitle file(s) to side-load (.srt, .ass, .vtt...); the first one is shown unless --subtitle-track says otherwise")
 	loadCmd.Flags().String("subtitle-track", "", "text subtitle to show: track id (see --list-subtitles), language (fr, en...) or \"off\"; all text tracks of the file are loaded so you can switch with `go-chromecast subtitles`")
 	loadCmd.Flags().Bool("subtitle-box", false, "draw subtitles on a black box (receiver default) instead of white text with a black outline")
-	loadCmd.Flags().Float32("subtitle-scale", 1.35, "subtitle font size factor (1.0 = receiver default, 1.35 ≈ mpv/libass size)")
+	loadCmd.Flags().Float32("subtitle-scale", 1.0, "subtitle font size factor (1.0 = receiver default; 1.35 ≈ mpv/libass size)")
+	loadCmd.Flags().Int("subtitle-line", 100, "vertical position of the subtitles in % of the picture height (100 = at the bottom, clear of on-screen captions; 0 = receiver default, which sits higher)")
 	loadCmd.Flags().Bool("list-subtitles", false, "list the subtitle tracks of the media file and exit")
 }

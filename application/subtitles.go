@@ -211,7 +211,7 @@ func (a *Application) prepareSubtitles(mediaFile string, localMedia bool) ([]cas
 	tracks := make([]cast.MediaTrack, 0, len(subs))
 	for _, s := range subs {
 		s.track.TrackContentId = fmt.Sprintf("http://%s:%d/subtitles/%d.vtt", localIP, a.serverPort, s.track.TrackId)
-		a.subtitleVTT[s.track.TrackId] = s.vtt
+		a.subtitleVTT[s.track.TrackId] = positionCues(s.vtt, a.subtitleLine)
 		tracks = append(tracks, s.track)
 	}
 
@@ -362,4 +362,42 @@ func (a *Application) textTrackStyle(tracks []cast.MediaTrack) *cast.TextTrackSt
 		a.SetSubtitleStyle(false, 1.0)
 	}
 	return a.subtitleStyle
+}
+
+// SetSubtitleLine places every cue at percent% of the video height
+// (0 = receiver default; 100 = at the bottom). By default the receiver keeps
+// a margin that lifts subtitles well above the bottom edge, where they hide
+// on-screen captions (names, titles) burnt into the picture.
+func (a *Application) SetSubtitleLine(percent int) {
+	a.subtitleLine = percent
+}
+
+// positionCues adds/replaces the WebVTT "line" cue setting on each timing line.
+func positionCues(vtt []byte, percent int) []byte {
+	if percent <= 0 || percent > 100 {
+		return vtt
+	}
+	// Plain "line:N%" (start alignment): the TV's Chromium rejects the
+	// ",end" line alignment, and it pushes a box overflowing the picture back
+	// inside, so 100 puts the bottom of the subtitles at the bottom of the
+	// picture whatever the number of lines.
+	setting := fmt.Sprintf("line:%d%%", percent)
+	lines := strings.Split(string(vtt), "\n")
+	for i, l := range lines {
+		if !strings.Contains(l, "-->") {
+			continue
+		}
+		fields := strings.Fields(l)
+		if len(fields) < 3 {
+			continue
+		}
+		out := fields[:3]
+		for _, f := range fields[3:] {
+			if !strings.HasPrefix(f, "line:") {
+				out = append(out, f)
+			}
+		}
+		lines[i] = strings.Join(append(out, setting), " ")
+	}
+	return []byte(strings.Join(lines, "\n"))
 }

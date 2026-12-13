@@ -64,6 +64,7 @@ type App interface {
 	SetSubtitles(selection string, files []string)
 	SetSubtitleTrack(trackId int) error
 	SetSubtitleStyle(box bool, scale float32)
+	SetSubtitleLine(percent int)
 	Start(addr string, port int) error
 	Close(stopMedia bool) error
 	LoadApp(appID, contentID string) error
@@ -136,6 +137,7 @@ type Application struct {
 	subtitleFiles     []string
 	subtitleVTT       map[int][]byte
 	subtitleStyle     *cast.TextTrackStyle
+	subtitleLine      int
 
 	playedItems   map[string]PlayedItem
 	cacheDisabled bool
