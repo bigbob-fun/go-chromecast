@@ -65,6 +65,7 @@ type App interface {
 	SetSubtitleTrack(trackId int) error
 	SetSubtitleStyle(box bool, scale float32)
 	SetSubtitleLine(percent int)
+	SetLiveTranscode(live bool)
 	Start(addr string, port int) error
 	Close(stopMedia bool) error
 	LoadApp(appID, contentID string) error
@@ -138,6 +139,7 @@ type Application struct {
 	subtitleVTT       map[int][]byte
 	subtitleStyle     *cast.TextTrackStyle
 	subtitleLine      int
+	liveTranscode     bool
 
 	playedItems   map[string]PlayedItem
 	cacheDisabled bool
@@ -449,6 +451,7 @@ func (a *Application) updateMediaStatus() error {
 }
 
 func (a *Application) Close(stopMedia bool) error {
+	defer RemoveRemuxFiles()
 	if stopMedia {
 		a.sendMediaConn(&cast.CloseHeader)
 		a.sendDefaultConn(&cast.CloseHeader)
@@ -904,6 +907,7 @@ func (a *Application) play(filenameOrUrl string, startTime int, contentType stri
 
 	// Wait until we have been notified that the media has finished playing
 	a.MediaWait()
+	RemoveRemuxFiles()
 	return nil
 }
 
@@ -1111,6 +1115,17 @@ func (a *Application) loadAndServeFiles(filenames []string, contentType string, 
 			}
 		} else if transcodeFile {
 			contentTypeToUse = "video/mp4"
+		}
+
+		// Prefer a quick copy to a seekable MP4 file over live transcoding.
+		if transcodeFile && !a.liveTranscode {
+			if out, err := a.remuxToMP4(filename); err == nil {
+				filename = out
+				transcodeFile = false
+				contentTypeToUse = "video/mp4"
+			} else {
+				a.log("not remuxing %s (%v), live transcoding instead", filename, err)
+			}
 		}
 
 		mediaItems[i] = mediaItem{

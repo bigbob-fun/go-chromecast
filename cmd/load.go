@@ -56,6 +56,8 @@ that ffmpeg is installed.`,
 		app.SetSubtitleStyle(subBox, subScale)
 		subLine, _ := cmd.Flags().GetInt("subtitle-line")
 		app.SetSubtitleLine(subLine)
+		liveTranscode, _ := cmd.Flags().GetBool("live-transcode")
+		app.SetLiveTranscode(liveTranscode)
 
 		// Optionally run a UI when playing this media:
 		runWithUI, _ := cmd.Flags().GetBool("with-ui")
@@ -95,4 +97,5 @@ func init() {
 	loadCmd.Flags().Float32("subtitle-scale", 1.0, "subtitle font size factor (1.0 = receiver default; 1.35 ≈ mpv/libass size)")
 	loadCmd.Flags().Int("subtitle-line", 100, "vertical position of the subtitles in % of the picture height (100 = at the bottom, clear of on-screen captions; 0 = receiver default, which sits higher)")
 	loadCmd.Flags().Bool("list-subtitles", false, "list the subtitle tracks of the media file and exit")
+	loadCmd.Flags().Bool("live-transcode", false, "stream files the device cannot play through a live ffmpeg pipe (starts at once, but no seeking) instead of first copying them to a temporary MP4 file (a few seconds when the video is H.264)")
 }
